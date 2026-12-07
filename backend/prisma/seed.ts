@@ -23,18 +23,74 @@ function random(): number {
   state = (state * 1103515245 + 12345) % 2 ** 31;
   return state / 2 ** 31;
 }
-const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)];
-const between = (min: number, max: number) => Math.floor(min + random() * (max - min + 1));
+const pick = <T>(items: readonly T[]): T =>
+  items[Math.floor(random() * items.length)];
+const between = (min: number, max: number) =>
+  Math.floor(min + random() * (max - min + 1));
 
-const FIRST_NAMES = ['Анна', 'Иван', 'Мария', 'Дмитрий', 'Елена', 'Алексей', 'Ольга', 'Сергей', 'Наталья', 'Павел', 'Ксения', 'Артём'];
-const LAST_NAMES = ['Смирнов', 'Кузнецов', 'Попов', 'Волков', 'Соколов', 'Лебедев', 'Козлов', 'Новиков', 'Морозов', 'Орлов'];
-const COMPANIES = ['Кофейня «Зерно»', 'Барбершоп «Борода»', 'Студия йоги «Прана»', 'ООО «СтройДом»', 'Пекарня «Хлебница»', 'Автосервис «Гараж»', 'Школа английского «Speak»', 'Цветочный «Флора»', 'Фитнес-клуб «Пульс»', 'Ветклиника «Лапа»', null, null];
+const FIRST_NAMES = [
+  'Анна',
+  'Иван',
+  'Мария',
+  'Дмитрий',
+  'Елена',
+  'Алексей',
+  'Ольга',
+  'Сергей',
+  'Наталья',
+  'Павел',
+  'Ксения',
+  'Артём',
+];
+const LAST_NAMES = [
+  'Смирнов',
+  'Кузнецов',
+  'Попов',
+  'Волков',
+  'Соколов',
+  'Лебедев',
+  'Козлов',
+  'Новиков',
+  'Морозов',
+  'Орлов',
+];
+const COMPANIES = [
+  'Кофейня «Зерно»',
+  'Барбершоп «Борода»',
+  'Студия йоги «Прана»',
+  'ООО «СтройДом»',
+  'Пекарня «Хлебница»',
+  'Автосервис «Гараж»',
+  'Школа английского «Speak»',
+  'Цветочный «Флора»',
+  'Фитнес-клуб «Пульс»',
+  'Ветклиника «Лапа»',
+  null,
+  null,
+];
 
 const ORDER_TITLES: Record<ServiceType, string[]> = {
-  SITE: ['Лендинг для акции', 'Корпоративный сайт', 'Сайт-визитка', 'Редизайн сайта'],
-  APP: ['MVP мобильного приложения', 'Личный кабинет клиента', 'Веб-приложение для записи'],
-  BOT: ['Бот для записи клиентов', 'Бот с Mini App каталога', 'Бот приёма заявок'],
-  AUTOMATION: ['Связка CRM и Google Таблиц', 'Автоматические уведомления', 'Интеграция с 1С'],
+  SITE: [
+    'Лендинг для акции',
+    'Корпоративный сайт',
+    'Сайт-визитка',
+    'Редизайн сайта',
+  ],
+  APP: [
+    'MVP мобильного приложения',
+    'Личный кабинет клиента',
+    'Веб-приложение для записи',
+  ],
+  BOT: [
+    'Бот для записи клиентов',
+    'Бот с Mini App каталога',
+    'Бот приёма заявок',
+  ],
+  AUTOMATION: [
+    'Связка CRM и Google Таблиц',
+    'Автоматические уведомления',
+    'Интеграция с 1С',
+  ],
   SUPPORT: ['Поддержка сайта', 'Доработки по сайту', 'Хостинг и обновления'],
   OTHER: ['Консультация по проекту', 'Аудит сайта'],
 };
@@ -57,13 +113,20 @@ async function main() {
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const admin = await prisma.user.create({
-    data: { email: 'admin@demo.crm', name: 'Админ Демо', role: Role.ADMIN, passwordHash },
+    data: {
+      email: 'admin@demo.crm',
+      name: 'Админ Демо',
+      role: Role.ADMIN,
+      passwordHash,
+    },
   });
   const managers = await Promise.all(
     [
       { email: 'anna@demo.crm', name: 'Анна Менеджер' },
       { email: 'oleg@demo.crm', name: 'Олег Менеджер' },
-    ].map((m) => prisma.user.create({ data: { ...m, role: Role.MANAGER, passwordHash } })),
+    ].map((m) =>
+      prisma.user.create({ data: { ...m, role: Role.MANAGER, passwordHash } }),
+    ),
   );
   const staff = [admin, ...managers];
 
@@ -87,7 +150,8 @@ async function main() {
         email: `client${i + 1}@example.com`,
         phone: `+7 9${between(10, 99)} ${between(100, 999)}-${between(10, 99)}-${between(10, 99)}`,
         telegram: source === ClientSource.TELEGRAM ? `@client_${i + 1}` : null,
-        telegramUserId: source === ClientSource.TELEGRAM ? BigInt(100_000_000 + i) : null,
+        telegramUserId:
+          source === ClientSource.TELEGRAM ? BigInt(100_000_000 + i) : null,
         source,
         createdAt: clientCreated,
         managerId: manager?.id ?? null,
@@ -98,16 +162,32 @@ async function main() {
     const ordersForClient = between(1, 3);
     for (let j = 0; j < ordersForClient; j++) {
       const service = pick(services);
-      const daysSinceClient = Math.max(0, Math.floor((now - clientCreated.getTime()) / DAY));
-      const createdAt = new Date(clientCreated.getTime() + between(0, daysSinceClient) * DAY);
+      const daysSinceClient = Math.max(
+        0,
+        Math.floor((now - clientCreated.getTime()) / DAY),
+      );
+      const createdAt = new Date(
+        clientCreated.getTime() + between(0, daysSinceClient) * DAY,
+      );
       const ageDays = (now - createdAt.getTime()) / DAY;
       // Чем старее заказ, тем дальше он продвинулся по воронке
       const status: OrderStatus =
         ageDays < 7
           ? pick([OrderStatus.NEW, OrderStatus.NEW, OrderStatus.NEGOTIATION])
           : ageDays < 40
-            ? pick([OrderStatus.NEGOTIATION, OrderStatus.IN_PROGRESS, OrderStatus.IN_PROGRESS, OrderStatus.CANCELLED])
-            : pick([OrderStatus.DONE, OrderStatus.DONE, OrderStatus.DONE, OrderStatus.IN_PROGRESS, OrderStatus.CANCELLED]);
+            ? pick([
+                OrderStatus.NEGOTIATION,
+                OrderStatus.IN_PROGRESS,
+                OrderStatus.IN_PROGRESS,
+                OrderStatus.CANCELLED,
+              ])
+            : pick([
+                OrderStatus.DONE,
+                OrderStatus.DONE,
+                OrderStatus.DONE,
+                OrderStatus.IN_PROGRESS,
+                OrderStatus.CANCELLED,
+              ]);
       const [min, max] = BUDGET_RANGE[service];
 
       await prisma.order.create({
@@ -115,8 +195,12 @@ async function main() {
           title: pick(ORDER_TITLES[service]),
           service,
           status,
-          budget: random() < 0.9 ? Math.round(between(min, max) / 1000) * 1000 : null,
-          deadline: status === OrderStatus.IN_PROGRESS ? new Date(now + between(3, 45) * DAY) : null,
+          budget:
+            random() < 0.9 ? Math.round(between(min, max) / 1000) * 1000 : null,
+          deadline:
+            status === OrderStatus.IN_PROGRESS
+              ? new Date(now + between(3, 45) * DAY)
+              : null,
           createdAt,
           clientId: client.id,
           managerId: client.managerId ?? pick(staff).id,
@@ -126,7 +210,9 @@ async function main() {
     }
   }
 
-  console.log(`✅ Seed: сотрудников — ${staff.length}, клиентов — 30, заказов — ${orderCount}`);
+  console.log(
+    `✅ Seed: сотрудников — ${staff.length}, клиентов — 30, заказов — ${orderCount}`,
+  );
 }
 
 main()

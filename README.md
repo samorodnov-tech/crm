@@ -6,7 +6,7 @@ CRM для небольшой студии веб-разработки: клие
 
 ## Стек
 
-- **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL, Prisma 7 (JWT и Swagger появятся на следующих этапах)
+- **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL, Prisma 7, class-validator, Swagger (JWT появится на следующем этапе)
 - **Инфраструктура:** Docker Compose
 - **Фронтенд:** React + TanStack Query (позже)
 
@@ -37,6 +37,8 @@ npm run start:dev                 # API на http://localhost:3000
 
 Проверка: `curl localhost:3000/health` → `{"status":"ok","database":"up"}`.
 
+Документация API (Swagger): http://localhost:3000/docs
+
 Демо-аккаунты после seed: `admin@demo.crm` (админ), `anna@demo.crm` и `oleg@demo.crm` (менеджеры), пароль `demo12345`.
 ```
 
@@ -52,6 +54,18 @@ npm run start:dev                 # API на http://localhost:3000
 | `npm run db:seed` | пересоздать демо-данные |
 | `npm run db:studio` | Prisma Studio: просмотр базы в браузере |
 | `npm run lint` | линтер (oxlint) |
+
+## API
+
+| Метод | Адрес | Что делает |
+|---|---|---|
+| `GET` | `/health` | жив ли сервер и база |
+| `GET` / `POST` | `/clients` | список клиентов / создать клиента |
+| `GET` / `PATCH` / `DELETE` | `/clients/:id` | клиент с его заказами / изменить / удалить вместе с заказами |
+| `GET` / `POST` | `/orders` | список заказов / создать заказ |
+| `GET` / `PATCH` / `DELETE` | `/orders/:id` | заказ / изменить (например, статус) / удалить |
+
+Входные данные проверяются по DTO: неверные или лишние поля → `400` со списком ошибок. Ошибки базы переводятся в понятные коды: нет записи → `404`, ссылка на несуществующего клиента → `400`, дубль `telegramUserId` → `409`.
 
 ## Схема данных
 
@@ -91,7 +105,7 @@ erDiagram
 
 - [x] **0. Каркас:** NestJS, PostgreSQL в Docker Compose
 - [x] **1. База данных:** Prisma, схема, миграции, демо-данные
-- [ ] 2. API клиентов и заявок, валидация, Swagger
+- [x] **2. API:** CRUD клиентов и заказов, валидация, Swagger
 - [ ] 3. Авторизация: JWT, роли, демо-вход
 - [ ] 4. Фильтры, поиск, пагинация, статистика
 - [ ] 5. Тесты и CI

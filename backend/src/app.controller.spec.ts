@@ -19,11 +19,17 @@ describe('AppController', () => {
 
   it('GET /health: база отвечает → ok', async () => {
     prismaMock.$queryRaw.mockResolvedValueOnce([{ '?column?': 1 }]);
-    await expect(appController.getHealth()).resolves.toEqual({ status: 'ok', database: 'up' });
+    await expect(appController.getHealth()).resolves.toEqual({
+      status: 'ok',
+      database: 'up',
+    });
   });
 
   it('GET /health: база недоступна → error', async () => {
     prismaMock.$queryRaw.mockRejectedValueOnce(new Error('connection refused'));
-    await expect(appController.getHealth()).resolves.toEqual({ status: 'error', database: 'down' });
+    await expect(appController.getHealth()).resolves.toEqual({
+      status: 'error',
+      database: 'down',
+    });
   });
 });
