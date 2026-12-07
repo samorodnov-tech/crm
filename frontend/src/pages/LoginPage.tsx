@@ -20,7 +20,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
 
   // После входа возвращаем туда, откуда выкинуло на /login
-  const from = (location.state as { from?: string } | null)?.from ?? '/orders'
+  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard'
   if (user) return <Navigate to={from} replace />
 
   const enter = (action: () => Promise<void>) => {

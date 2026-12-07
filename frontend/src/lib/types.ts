@@ -30,6 +30,28 @@ export interface Paginated<T> {
   meta: { total: number; page: number; limit: number; totalPages: number }
 }
 
+export type ClientSource = 'TELEGRAM' | 'WEBSITE' | 'REFERRAL' | 'OTHER'
+
+export interface Client {
+  id: number
+  name: string
+  company: string | null
+  email: string | null
+  phone: string | null
+  telegram: string | null
+  source: ClientSource
+  notes: string | null
+  createdAt: string
+  managerId: number | null
+  manager: { id: number; name: string } | null
+  _count?: { orders: number }
+}
+
+/** Карточка клиента: GET /clients/:id отдаёт клиента вместе с заказами */
+export interface ClientDetails extends Client {
+  orders: Omit<Order, 'client' | 'manager'>[]
+}
+
 export interface DashboardStats {
   totals: {
     clients: number
@@ -41,6 +63,10 @@ export interface DashboardStats {
     conversion: number
   }
   byStatus: { status: OrderStatus; count: number; budget: number }[]
+  byService: { service: ServiceType; count: number; budget: number }[]
+  bySource: { source: ClientSource; count: number }[]
+  monthly: { month: string; orders: number; revenue: number }[]
+  topManagers: { managerId: number | null; name: string; orders: number; revenue: number }[]
 }
 
 // Подписи для интерфейса
@@ -62,6 +88,13 @@ export const SERVICE_LABEL: Record<ServiceType, string> = {
   BOT: 'Telegram-бот',
   AUTOMATION: 'Автоматизация',
   SUPPORT: 'Поддержка',
+  OTHER: 'Другое',
+}
+
+export const SOURCE_LABEL: Record<ClientSource, string> = {
+  TELEGRAM: 'Telegram-бот',
+  WEBSITE: 'Сайт',
+  REFERRAL: 'Рекомендация',
   OTHER: 'Другое',
 }
 

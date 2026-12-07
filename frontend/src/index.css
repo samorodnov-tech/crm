@@ -19,10 +19,11 @@
   --color-accent-soft: #e9edff;
   --color-brand: #a9baff; /* фирменный барвинковый на тёмном */
 
-  /* Стадии воронки */
+  /* Стадии воронки. Проверены валидатором палитры: различимы при обычном зрении,
+     а для дальтоников рядом с цветом всегда стоит подпись стадии */
   --color-st-new: #4f63d8;
-  --color-st-negotiation: #b7791f;
-  --color-st-progress: #0f7c90;
+  --color-st-negotiation: #c0781a;
+  --color-st-progress: #b0407e;
   --color-st-done: #23855a;
   --color-st-cancelled: #8f99ad;
 }
