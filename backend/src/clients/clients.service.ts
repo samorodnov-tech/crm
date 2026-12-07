@@ -1,9 +1,12 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
-import type { Client } from '../generated/prisma/client.js';
+import { paginate, pageArgs } from '../common/pagination.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { Client } from '../generated/prisma/client.js';
 import { CreateClientDto } from './dto/create-client.dto.js';
+import { ListClientsDto } from './dto/list-clients.dto.js';
 import { UpdateClientDto } from './dto/update-client.dto.js';
 
 /**
@@ -37,16 +40,36 @@ export class ClientsService {
   }
 
   // Простой список. Фильтры, поиск и пагинация — на этапе 4
-  async findAll(user: AuthUser) {
-    const clients = await this.prisma.client.findMany({
-      where: clientScope(user),
-      orderBy: { createdAt: 'desc' },
-      include: {
-        manager: { select: { id: true, name: true } },
-        _count: { select: { orders: true } },
-      },
-    });
-    return clients.map(serializeClient);
+  async findAll(query: ListClientsDto, user: AuthUser) {
+    const contains = query.search
+      ? { contains: query.search, mode: 'insensitive' as const }
+      : undefined;
+    const where: Prisma.ClientWhereInput = {
+      source: query.source && { in: query.source },
+      managerId: query.managerId,
+      // Поиск по имени, компании, email, телефону и Telegram
+      OR: contains && [
+        { name: contains },
+        { company: contains },
+        { email: contains },
+        { phone: contains },
+        { telegram: contains },
+      ],
+      ...clientScope(user),
+    };
+    const [clients, total] = await this.prisma.$transaction([
+      this.prisma.client.findMany({
+        where,
+        orderBy: [{ [query.sortBy]: query.sortOrder }, { id: 'desc' }],
+        include: {
+          manager: { select: { id: true, name: true } },
+          _count: { select: { orders: true } },
+        },
+        ...pageArgs(query),
+      }),
+      this.prisma.client.count({ where }),
+    ]);
+    return paginate(clients.map(serializeClient), total, query);
   }
 
   // Чужой клиент для менеджера выглядит как несуществующий → 404 (не раскрываем, что он есть)

@@ -64,10 +64,19 @@ npm run start:dev                 # API на http://localhost:3000
 | `POST` | `/auth/demo` | демо-вход без пароля, `{"role":"ADMIN"}` или `"MANAGER"` |
 | `GET` | `/auth/me` | кто я |
 | `GET` | `/users` | список сотрудников |
-| `GET` / `POST` | `/clients` | список клиентов / создать клиента |
+| `GET` / `POST` | `/clients` | список клиентов (поиск, фильтры, пагинация) / создать клиента |
 | `GET` / `PATCH` / `DELETE` | `/clients/:id` | клиент с его заказами / изменить / удалить вместе с заказами |
-| `GET` / `POST` | `/orders` | список заказов / создать заказ |
+| `GET` / `POST` | `/orders` | список заказов (поиск, фильтры, сортировка, пагинация) / создать заказ |
 | `GET` / `PATCH` / `DELETE` | `/orders/:id` | заказ / изменить (например, статус) / удалить |
+| `GET` | `/stats/dashboard` | цифры для дашборда: выручка, воронка, конверсия, графики по месяцам |
+
+### Списки
+
+```
+GET /orders?status=NEW,IN_PROGRESS&service=BOT&search=кофе&dateFrom=2026-10-01&dateTo=2026-12-31&sortBy=budget&sortOrder=desc&page=2&limit=20
+```
+
+Ответ: `{ data: [...], meta: { total, page, limit, totalPages } }`. Фильтры заказов: `status`, `service` (можно несколько через запятую), `clientId`, `managerId`, `dateFrom`, `dateTo`, `search` (название, клиент, компания). Сортировка: `createdAt`, `budget`, `deadline`, `status`, `title`. `limit` не больше 100.
 
 Все адреса, кроме `/health`, `/auth/login` и `/auth/demo`, требуют заголовок `Authorization: Bearer <токен>`.
 
@@ -110,6 +119,7 @@ erDiagram
         OrderStatus status "NEW → NEGOTIATION → IN_PROGRESS → DONE / CANCELLED"
         int budget
         datetime deadline
+        datetime completedAt "для выручки по месяцам"
     }
 ```
 
@@ -121,7 +131,7 @@ erDiagram
 - [x] **1. База данных:** Prisma, схема, миграции, демо-данные
 - [x] **2. API:** CRUD клиентов и заказов, валидация, Swagger
 - [x] **3. Авторизация:** JWT, роли, демо-вход
-- [ ] 4. Фильтры, поиск, пагинация, статистика
+- [x] **4. Списки и статистика:** фильтры, поиск, пагинация, дашборд
 - [ ] 5. Тесты и CI
 - [ ] 6–7. Фронтенд: таблица заявок, карточка клиента, дашборд
 - [ ] 8. Деплой

@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -20,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser, Roles } from '../auth/decorators.js';
+import { ListOrdersDto } from './dto/list-orders.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
@@ -41,8 +43,8 @@ export class OrdersController {
   }
 
   @Get()
-  findAll(@CurrentUser() user: AuthUser) {
-    return this.ordersService.findAll(user);
+  findAll(@Query() query: ListOrdersDto, @CurrentUser() user: AuthUser) {
+    return this.ordersService.findAll(query, user);
   }
 
   @Get(':id')

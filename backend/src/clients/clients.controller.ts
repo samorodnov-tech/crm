@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -19,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser, Roles } from '../auth/decorators.js';
+import { ListClientsDto } from './dto/list-clients.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 import { ClientsService } from './clients.service.js';
 import { CreateClientDto } from './dto/create-client.dto.js';
@@ -38,8 +40,8 @@ export class ClientsController {
   }
 
   @Get()
-  findAll(@CurrentUser() user: AuthUser) {
-    return this.clientsService.findAll(user);
+  findAll(@Query() query: ListClientsDto, @CurrentUser() user: AuthUser) {
+    return this.clientsService.findAll(query, user);
   }
 
   // ParseIntPipe: /clients/abc → 400, а не ошибка где-то в базе
