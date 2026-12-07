@@ -1,0 +1,78 @@
+# Проверка бэкенда на каждый PR и пуш в main:
+# стиль кода → линтер → сборка → миграции на чистой базе → unit- и e2e-тесты
+name: Backend CI
+
+on:
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend.yml']
+
+# Новый пуш в тот же PR отменяет предыдущий прогон: не тратим минуты впустую
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    # Отдельный контейнер с Postgres на время прогона, как docker compose локально
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: crm
+          POSTGRES_PASSWORD: crm
+          POSTGRES_DB: crm
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U crm -d crm"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # Значения только для одноразовой базы в CI, это не секреты продакшена
+    env:
+      DATABASE_URL: postgresql://crm:crm@localhost:5432/crm?schema=public
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else
+      JWT_EXPIRES_IN: 1h
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # npm ci ставит ровно то, что в package-lock.json; postinstall генерирует Prisma Client
+      - run: npm ci
+
+      - name: Стиль кода (Prettier)
+        run: npm run format:check
+
+      - name: Линтер
+        run: npm run lint
+
+      - name: Сборка
+        run: npm run build
+
+      - name: Миграции и демо-данные
+        run: npx prisma migrate deploy && npm run db:seed
+
+      - name: Unit-тесты
+        run: npm test
+
+      - name: E2E-тесты
+        run: npm run test:e2e

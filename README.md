@@ -1,5 +1,7 @@
 # CRM для веб-студии
 
+[![Backend CI](https://github.com/samorodnovan-tech/crm/actions/workflows/backend.yml/badge.svg)](https://github.com/samorodnovan-tech/crm/actions/workflows/backend.yml)
+
 CRM для небольшой студии веб-разработки: клиенты, заявки, проекты и дашборд со статистикой. Заявки из Telegram-бота студии будут попадать в CRM автоматически.
 
 > 🚧 В разработке. Проект собирается по этапам, каждый этап оформлен отдельным PR.
@@ -7,7 +9,7 @@ CRM для небольшой студии веб-разработки: клие
 ## Стек
 
 - **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL, Prisma 7, JWT, class-validator, Swagger
-- **Инфраструктура:** Docker Compose
+- **Инфраструктура:** Docker Compose, GitHub Actions
 - **Фронтенд:** React + TanStack Query (позже)
 
 ## Структура
@@ -54,6 +56,7 @@ npm run start:dev                 # API на http://localhost:3000
 | `npm run db:seed` | пересоздать демо-данные |
 | `npm run db:studio` | Prisma Studio: просмотр базы в браузере |
 | `npm run lint` | линтер (oxlint) |
+| `npm run format:check` | проверка стиля кода (Prettier) |
 
 ## API
 
@@ -89,6 +92,10 @@ GET /orders?status=NEW,IN_PROGRESS&service=BOT&search=кофе&dateFrom=2026-10-
 | Удаление | ✅ | ❌ `403` |
 
 Входные данные проверяются по DTO: неверные или лишние поля → `400` со списком ошибок. Ошибки базы переводятся в понятные коды: нет записи → `404`, ссылка на несуществующего клиента → `400`, дубль `telegramUserId` → `409`.
+
+## CI
+
+На каждый PR и пуш в `main` GitHub Actions поднимает PostgreSQL в контейнере и прогоняет: Prettier → oxlint → сборку → миграции и seed на чистой базе → unit- и e2e-тесты. PR с красной проверкой не сливается.
 
 ## Схема данных
 
@@ -132,7 +139,7 @@ erDiagram
 - [x] **2. API:** CRUD клиентов и заказов, валидация, Swagger
 - [x] **3. Авторизация:** JWT, роли, демо-вход
 - [x] **4. Списки и статистика:** фильтры, поиск, пагинация, дашборд
-- [ ] 5. Тесты и CI
+- [x] **5. CI:** GitHub Actions с PostgreSQL, линтер, тесты
 - [ ] 6–7. Фронтенд: таблица заявок, карточка клиента, дашборд
 - [ ] 8. Деплой
 - [ ] 9. Заявки из Telegram-бота
