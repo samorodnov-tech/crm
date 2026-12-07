@@ -6,7 +6,7 @@ CRM для небольшой студии веб-разработки: клие
 
 ## Стек
 
-- **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL (Prisma, JWT и Swagger появятся на следующих этапах)
+- **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL, Prisma 7 (JWT и Swagger появятся на следующих этапах)
 - **Инфраструктура:** Docker Compose
 - **Фронтенд:** React + TanStack Query (позже)
 
@@ -15,6 +15,7 @@ CRM для небольшой студии веб-разработки: клие
 ```
 crm/
 ├── backend/            # NestJS API
+│   └── prisma/         # схема БД, миграции, демо-данные
 ├── docker-compose.yml  # PostgreSQL для локальной разработки
 └── .env.example        # пример переменных окружения
 ```
@@ -24,10 +25,19 @@ crm/
 Нужны Node.js 22+ и Docker Desktop.
 
 ```bash
-cp .env.example .env        # переменные окружения
-docker compose up -d        # поднять PostgreSQL
-cd backend && npm install   # поставить зависимости
-npm run start:dev           # API на http://localhost:3000
+cp .env.example .env              # переменные для Docker
+docker compose up -d              # поднять PostgreSQL
+cd backend
+cp .env.example .env              # строка подключения к базе
+npm install                       # зависимости + генерация Prisma Client
+npm run db:migrate                # создать таблицы
+npm run db:seed                   # заполнить демо-данными
+npm run start:dev                 # API на http://localhost:3000
+```
+
+Проверка: `curl localhost:3000/health` → `{"status":"ok","database":"up"}`.
+
+Демо-аккаунты после seed: `admin@demo.crm` (админ), `anna@demo.crm` и `oleg@demo.crm` (менеджеры), пароль `demo12345`.
 ```
 
 ## Скрипты бэкенда
@@ -37,12 +47,50 @@ npm run start:dev           # API на http://localhost:3000
 | `npm run start:dev` | запуск с перезагрузкой при изменениях |
 | `npm run build` | сборка в `dist/` |
 | `npm test` | unit-тесты (Vitest) |
+| `npm run test:e2e` | e2e-тесты (нужна запущенная база) |
+| `npm run db:migrate` | применить миграции / создать новую после правки схемы |
+| `npm run db:seed` | пересоздать демо-данные |
+| `npm run db:studio` | Prisma Studio: просмотр базы в браузере |
 | `npm run lint` | линтер (oxlint) |
+
+## Схема данных
+
+```mermaid
+erDiagram
+    User ||--o{ Client : "ведёт"
+    User ||--o{ Order : "отвечает за"
+    Client ||--o{ Order : "заказывает"
+
+    User {
+        int id
+        string email
+        string name
+        Role role "ADMIN / MANAGER"
+    }
+    Client {
+        int id
+        string name
+        string company
+        string phone
+        bigint telegramUserId "для заявок из бота"
+        ClientSource source
+    }
+    Order {
+        int id
+        string title
+        ServiceType service
+        OrderStatus status "NEW → NEGOTIATION → IN_PROGRESS → DONE / CANCELLED"
+        int budget
+        datetime deadline
+    }
+```
+
+Заявка и проект — один и тот же заказ на разных стадиях воронки, поэтому отдельной таблицы «проекты» нет.
 
 ## Этапы
 
 - [x] **0. Каркас:** NestJS, PostgreSQL в Docker Compose
-- [ ] 1. База данных: Prisma, схема, миграции, демо-данные
+- [x] **1. База данных:** Prisma, схема, миграции, демо-данные
 - [ ] 2. API клиентов и заявок, валидация, Swagger
 - [ ] 3. Авторизация: JWT, роли, демо-вход
 - [ ] 4. Фильтры, поиск, пагинация, статистика

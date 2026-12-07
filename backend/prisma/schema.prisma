@@ -1,0 +1,108 @@
+// Схема базы данных CRM веб-студии.
+// После изменений: npx prisma migrate dev --name <что_поменял>
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── Справочники (enum) ─────────────────────────────────────────────────
+
+/// Роль сотрудника студии
+enum Role {
+  ADMIN // видит всё, управляет сотрудниками
+  MANAGER // ведёт своих клиентов и заказы
+}
+
+/// Откуда пришёл клиент
+enum ClientSource {
+  TELEGRAM // заявка из бота
+  WEBSITE
+  REFERRAL // по рекомендации
+  OTHER
+}
+
+/// Тип услуги: совпадает с вариантами в Telegram-боте
+enum ServiceType {
+  SITE
+  APP
+  BOT
+  AUTOMATION
+  SUPPORT
+  OTHER
+}
+
+/// Воронка: заявка и проект — один заказ на разных стадиях
+enum OrderStatus {
+  NEW // новая заявка, ещё не связались
+  NEGOTIATION // обсуждаем задачу и цену
+  IN_PROGRESS // в работе
+  DONE // сдан
+  CANCELLED // отказ
+}
+
+// ── Таблицы ────────────────────────────────────────────────────────────
+
+/// Сотрудник студии, который входит в CRM
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(MANAGER)
+  createdAt    DateTime @default(now())
+
+  clients Client[]
+  orders  Order[]
+}
+
+/// Клиент студии
+model Client {
+  id             Int          @id @default(autoincrement())
+  name           String
+  company        String?
+  email          String?
+  phone          String?
+  telegram       String? // @username
+  telegramUserId BigInt?      @unique // id в Telegram, чтобы бот не создавал дубли
+  source         ClientSource @default(OTHER)
+  notes          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  manager   User? @relation(fields: [managerId], references: [id], onDelete: SetNull)
+  managerId Int?
+
+  orders Order[]
+
+  @@index([managerId])
+  @@index([name])
+}
+
+/// Заказ: от первой заявки до сдачи проекта
+model Order {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  service     ServiceType
+  status      OrderStatus @default(NEW)
+  budget      Int? // в рублях
+  deadline    DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientId Int
+
+  manager   User? @relation(fields: [managerId], references: [id], onDelete: SetNull)
+  managerId Int?
+
+  @@index([clientId])
+  @@index([managerId])
+  @@index([status])
+  @@index([createdAt])
+}
