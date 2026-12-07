@@ -19,6 +19,8 @@ async function bootstrap() {
     .setVersion('0.3.0')
     // Кнопка Authorize в Swagger: вставляешь токен, и запросы идут с ним
     .addBearerAuth()
+    // Ключ Telegram-бота для POST /leads
+    .addApiKey({ type: 'apiKey', in: 'header', name: 'X-Api-Key' }, 'leads-key')
     .build();
   SwaggerModule.setup(
     'docs',
