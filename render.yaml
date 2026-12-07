@@ -6,6 +6,8 @@ services:
     name: crm-api
     runtime: node
     plan: free
+    # Рядом с базой Neon (AWS eu-central-1, Франкфурт): меньше задержка на каждый запрос
+    region: frankfurt
     rootDir: backend
     buildCommand: npm ci && npm run build
     # Миграции, свежие демо-данные и запуск сервера
