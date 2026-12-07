@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/onest';
+@import '@fontsource-variable/unbounded';
+
+/*
+ * Дизайн-токены. Палитра выведена из бренда студии (тёмно-синий и барвинковый из Mini App бота),
+ * но рабочая поверхность светлая: таблицы с цифрами весь день удобнее читать на светлом.
+ */
+@theme {
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', 'Onest Variable', sans-serif;
+
+  --color-ink: #16203a; /* текст и боковая панель */
+  --color-ink-soft: #30436c;
+  --color-paper: #f5f7fc; /* фон рабочей области */
+  --color-line: #dde4f2;
+  --color-muted: #5b6b8c;
+  --color-accent: #4f63d8; /* барвинковый, затемнён для контраста на белом */
+  --color-accent-soft: #e9edff;
+  --color-brand: #a9baff; /* фирменный барвинковый на тёмном */
+
+  /* Стадии воронки */
+  --color-st-new: #4f63d8;
+  --color-st-negotiation: #b7791f;
+  --color-st-progress: #0f7c90;
+  --color-st-done: #23855a;
+  --color-st-cancelled: #8f99ad;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
