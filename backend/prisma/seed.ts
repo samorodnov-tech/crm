@@ -201,6 +201,13 @@ async function main() {
             status === OrderStatus.IN_PROGRESS
               ? new Date(now + between(3, 45) * DAY)
               : null,
+          // Сданный заказ закрывается через 1–6 недель после создания, но не в будущем
+          completedAt:
+            status === OrderStatus.DONE
+              ? new Date(
+                  Math.min(now, createdAt.getTime() + between(7, 40) * DAY),
+                )
+              : null,
           createdAt,
           clientId: client.id,
           managerId: client.managerId ?? pick(staff).id,

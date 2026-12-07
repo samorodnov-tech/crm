@@ -165,17 +165,24 @@ describe('Клиенты и заказы (e2e)', () => {
 
   describe('права менеджера', () => {
     it('видит только своих клиентов и свои заказы', async () => {
-      const clients = await api().get('/clients').set(as(manager)).expect(200);
-      expect(clients.body.length).toBeGreaterThan(0);
+      const clients = await api()
+        .get('/clients?limit=100')
+        .set(as(manager))
+        .expect(200);
+      expect(clients.body.data.length).toBeGreaterThan(0);
       expect(
-        clients.body.every(
+        clients.body.data.every(
           (c: { managerId: number }) => c.managerId === managerId,
         ),
       ).toBe(true);
 
-      const orders = await api().get('/orders').set(as(manager)).expect(200);
+      // Даже если попросить чужие заказы фильтром, менеджер получит только свои
+      const orders = await api()
+        .get('/orders?limit=100&managerId=1')
+        .set(as(manager))
+        .expect(200);
       expect(
-        orders.body.every(
+        orders.body.data.every(
           (o: { managerId: number }) => o.managerId === managerId,
         ),
       ).toBe(true);
@@ -216,6 +223,110 @@ describe('Клиенты и заказы (e2e)', () => {
     it('удалять не может → 403', async () => {
       await api().delete(`/clients/${clientId}`).set(as(manager)).expect(403);
     });
+  });
+
+  describe('списки: фильтры, поиск, пагинация', () => {
+    type Order = {
+      id: number;
+      status: string;
+      budget: number | null;
+      title: string;
+    };
+
+    it('отдаёт страницу и сведения о пагинации', async () => {
+      const res = await api()
+        .get('/orders?page=2&limit=5')
+        .set(as(admin))
+        .expect(200);
+      expect(res.body.data).toHaveLength(5);
+      expect(res.body.meta).toMatchObject({ page: 2, limit: 5 });
+      expect(res.body.meta.totalPages).toBe(Math.ceil(res.body.meta.total / 5));
+    });
+
+    it('страницы не пересекаются', async () => {
+      const [p1, p2] = await Promise.all([
+        api().get('/orders?page=1&limit=10').set(as(admin)),
+        api().get('/orders?page=2&limit=10').set(as(admin)),
+      ]);
+      const ids1 = p1.body.data.map((o: Order) => o.id);
+      expect(p2.body.data.some((o: Order) => ids1.includes(o.id))).toBe(false);
+    });
+
+    it('фильтрует по нескольким статусам и сортирует по бюджету', async () => {
+      const res = await api()
+        .get(
+          '/orders?status=NEW,IN_PROGRESS&sortBy=budget&sortOrder=desc&limit=100',
+        )
+        .set(as(admin))
+        .expect(200);
+      const orders: Order[] = res.body.data;
+      expect(
+        orders.every((o) => ['NEW', 'IN_PROGRESS'].includes(o.status)),
+      ).toBe(true);
+      const budgets = orders
+        .map((o) => o.budget)
+        .filter((b): b is number => b !== null);
+      expect(budgets).toEqual([...budgets].sort((a, b) => b - a));
+    });
+
+    it('ищет без учёта регистра', async () => {
+      const res = await api()
+        .get('/orders')
+        .query({ search: 'БОТ', limit: 100 })
+        .set(as(admin))
+        .expect(200);
+      expect(res.body.meta.total).toBeGreaterThan(0);
+    });
+
+    it('неверные параметры → 400', async () => {
+      await api().get('/orders?limit=1000').set(as(admin)).expect(400);
+      await api().get('/orders?status=WRONG').set(as(admin)).expect(400);
+      await api().get('/orders?sortBy=passwordHash').set(as(admin)).expect(400);
+    });
+  });
+
+  describe('статистика', () => {
+    it('дашборд админа: итоги, разбивки и 6 месяцев подряд', async () => {
+      const res = await api()
+        .get('/stats/dashboard')
+        .set(as(admin))
+        .expect(200);
+      const { totals, monthly, byStatus, topManagers } = res.body;
+      expect(totals.orders).toBe(
+        byStatus.reduce(
+          (sum: number, s: { count: number }) => sum + s.count,
+          0,
+        ),
+      );
+      expect(totals.conversion).toBeGreaterThanOrEqual(0);
+      expect(totals.conversion).toBeLessThanOrEqual(100);
+      expect(monthly).toHaveLength(6);
+      expect(topManagers.length).toBeGreaterThan(0);
+    });
+
+    it('у менеджера цифры только по своим заказам', async () => {
+      const [mine, all] = await Promise.all([
+        api().get('/stats/dashboard').set(as(manager)),
+        api().get('/orders?limit=1').set(as(manager)),
+      ]);
+      expect(mine.body.totals.orders).toBe(all.body.meta.total);
+      expect(mine.body.topManagers).toEqual([]);
+    });
+  });
+
+  it('статус DONE проставляет дату сдачи, возврат в работу её стирает', async () => {
+    const done = await api()
+      .patch(`/orders/${orderId}`)
+      .set(as(admin))
+      .send({ status: 'DONE' })
+      .expect(200);
+    expect(done.body.completedAt).not.toBeNull();
+    const back = await api()
+      .patch(`/orders/${orderId}`)
+      .set(as(admin))
+      .send({ status: 'IN_PROGRESS' })
+      .expect(200);
+    expect(back.body.completedAt).toBeNull();
   });
 
   it('админ удаляет клиента вместе с заказами', async () => {

@@ -92,6 +92,7 @@ model Order {
   status      OrderStatus @default(NEW)
   budget      Int? // в рублях
   deadline    DateTime?
+  completedAt DateTime? // когда заказ перешёл в DONE: по этой дате считаем выручку за месяц
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -105,4 +106,5 @@ model Order {
   @@index([managerId])
   @@index([status])
   @@index([createdAt])
+  @@index([completedAt])
 }

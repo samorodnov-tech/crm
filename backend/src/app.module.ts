@@ -8,6 +8,7 @@ import { ClientsModule } from './clients/clients.module.js';
 import { PrismaExceptionFilter } from './common/prisma-exception.filter.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { StatsModule } from './stats/stats.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { UsersModule } from './users/users.module.js';
     UsersModule,
     ClientsModule,
     OrdersModule,
+    StatsModule,
   ],
   controllers: [AppController],
   // Фильтр через APP_FILTER работает для всего приложения, в том числе в e2e-тестах
