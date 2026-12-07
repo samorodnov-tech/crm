@@ -13,7 +13,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start:prod": "node dist/main.js",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -25,7 +25,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" prisma/seed.ts prisma.config.ts"
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" prisma/seed.ts prisma.config.ts",
+    "start:render": "prisma migrate deploy && (test \"$DEMO_SEED_ON_START\" != true || prisma db seed) && node dist/main.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -71,5 +72,8 @@
     "@prisma/engines@7.10.1": true,
     "@scarf/scarf": false,
     "fsevents": false
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

@@ -1,0 +1,35 @@
+# Blueprint для Render: база PostgreSQL и API в одном файле.
+# Render → New → Blueprint → выбрать этот репозиторий, и всё создастся само.
+databases:
+  - name: crm-db
+    plan: free
+    databaseName: crm
+    user: crm
+
+services:
+  - type: web
+    name: crm-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    # Миграции, свежие демо-данные и запуск сервера
+    startCommand: npm run start:render
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "26"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: crm-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Адрес фронтенда на Vercel: Render спросит его при создании
+      - key: CORS_ORIGIN
+        sync: false
+      # Демо пересоздаёт данные при каждом запуске: посетители не ломают витрину надолго
+      - key: DEMO_SEED_ON_START
+        value: "true"
