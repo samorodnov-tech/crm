@@ -21,6 +21,9 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      # Ключ для заявок из Telegram-бота: Render придумает сам, его же кладём боту в CRM_API_KEY
+      - key: LEADS_API_KEY
+        generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
       # Адрес фронтенда на Vercel: Render спросит его при создании
