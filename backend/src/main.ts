@@ -10,7 +10,9 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('CRM веб-студии')
     .setDescription('API для клиентов, заказов и статистики')
-    .setVersion('0.2.0')
+    .setVersion('0.3.0')
+    // Кнопка Authorize в Swagger: вставляешь токен, и запросы идут с ним
+    .addBearerAuth()
     .build();
   SwaggerModule.setup(
     'docs',

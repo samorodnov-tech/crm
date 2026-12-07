@@ -35,14 +35,10 @@ export class PrismaExceptionFilter extends BaseExceptionFilter {
     // Незнакомую ошибку отдаём стандартному обработчику Nest (будет 500)
     if (!mapped) return super.catch(exception, host);
 
-    host
-      .switchToHttp()
-      .getResponse<Response>()
-      .status(mapped.status)
-      .json({
-        statusCode: mapped.status,
-        message: mapped.message,
-        error: mapped.error,
-      });
+    host.switchToHttp().getResponse<Response>().status(mapped.status).json({
+      statusCode: mapped.status,
+      message: mapped.message,
+      error: mapped.error,
+    });
   }
 }

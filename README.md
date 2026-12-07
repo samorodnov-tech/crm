@@ -6,7 +6,7 @@ CRM для небольшой студии веб-разработки: клие
 
 ## Стек
 
-- **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL, Prisma 7, class-validator, Swagger (JWT появится на следующем этапе)
+- **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL, Prisma 7, JWT, class-validator, Swagger
 - **Инфраструктура:** Docker Compose
 - **Фронтенд:** React + TanStack Query (позже)
 
@@ -37,7 +37,7 @@ npm run start:dev                 # API на http://localhost:3000
 
 Проверка: `curl localhost:3000/health` → `{"status":"ok","database":"up"}`.
 
-Документация API (Swagger): http://localhost:3000/docs
+Документация API (Swagger): http://localhost:3000/docs. Выполни `POST /auth/demo`, скопируй `accessToken`, нажми **Authorize** и вставь токен: после этого все запросы будут идти от твоего имени.
 
 Демо-аккаунты после seed: `admin@demo.crm` (админ), `anna@demo.crm` и `oleg@demo.crm` (менеджеры), пароль `demo12345`.
 ```
@@ -59,11 +59,25 @@ npm run start:dev                 # API на http://localhost:3000
 
 | Метод | Адрес | Что делает |
 |---|---|---|
-| `GET` | `/health` | жив ли сервер и база |
+| `GET` | `/health` | жив ли сервер и база (без входа) |
+| `POST` | `/auth/login` | вход по email и паролю → JWT |
+| `POST` | `/auth/demo` | демо-вход без пароля, `{"role":"ADMIN"}` или `"MANAGER"` |
+| `GET` | `/auth/me` | кто я |
+| `GET` | `/users` | список сотрудников |
 | `GET` / `POST` | `/clients` | список клиентов / создать клиента |
 | `GET` / `PATCH` / `DELETE` | `/clients/:id` | клиент с его заказами / изменить / удалить вместе с заказами |
 | `GET` / `POST` | `/orders` | список заказов / создать заказ |
 | `GET` / `PATCH` / `DELETE` | `/orders/:id` | заказ / изменить (например, статус) / удалить |
+
+Все адреса, кроме `/health`, `/auth/login` и `/auth/demo`, требуют заголовок `Authorization: Bearer <токен>`.
+
+### Роли
+
+| | Админ | Менеджер |
+|---|---|---|
+| Клиенты и заказы | все | только свои (чужие → `404`) |
+| Создание | любому менеджеру | закрепляются за ним самим |
+| Удаление | ✅ | ❌ `403` |
 
 Входные данные проверяются по DTO: неверные или лишние поля → `400` со списком ошибок. Ошибки базы переводятся в понятные коды: нет записи → `404`, ссылка на несуществующего клиента → `400`, дубль `telegramUserId` → `409`.
 
@@ -106,7 +120,7 @@ erDiagram
 - [x] **0. Каркас:** NestJS, PostgreSQL в Docker Compose
 - [x] **1. База данных:** Prisma, схема, миграции, демо-данные
 - [x] **2. API:** CRUD клиентов и заказов, валидация, Swagger
-- [ ] 3. Авторизация: JWT, роли, демо-вход
+- [x] **3. Авторизация:** JWT, роли, демо-вход
 - [ ] 4. Фильтры, поиск, пагинация, статистика
 - [ ] 5. Тесты и CI
 - [ ] 6–7. Фронтенд: таблица заявок, карточка клиента, дашборд
