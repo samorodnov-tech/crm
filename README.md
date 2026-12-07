@@ -3,20 +3,34 @@
 [![Backend CI](https://github.com/samorodnovan-tech/crm/actions/workflows/backend.yml/badge.svg)](https://github.com/samorodnovan-tech/crm/actions/workflows/backend.yml)
 [![Frontend CI](https://github.com/samorodnovan-tech/crm/actions/workflows/frontend.yml/badge.svg)](https://github.com/samorodnovan-tech/crm/actions/workflows/frontend.yml)
 
-CRM для небольшой студии веб-разработки: клиенты, заявки, проекты и дашборд со статистикой. Заявки из Telegram-бота студии будут попадать в CRM автоматически.
+CRM для студии веб-разработки WEB IN ACTION: клиенты, воронка заказов от заявки до сдачи, сводка с выручкой и графиками. Заявки из [Telegram-бота студии](https://github.com/samorodnovan-tech/webinaction-bot) попадают в CRM сами.
 
 **Демо:** https://crm-webinaction.vercel.app — кнопка «Войти как администратор» или «Войти как менеджер», без регистрации
 **API и Swagger:** https://crm-api-dbde.onrender.com/docs
 
-> Сервер на бесплатном тарифе засыпает без запросов: первый вход может занять до минуты.
->
-> 🚧 В разработке. Проект собирается по этапам, каждый этап оформлен отдельным PR.
+> Сервер на бесплатном тарифе засыпает без запросов, поэтому первый вход может занять до минуты. Демо-данные пересоздаются при каждом запуске сервера: меняйте и удаляйте что угодно.
+
+![Сводка: выручка, конверсия, графики по месяцам](docs/screenshots/dashboard.png)
+
+| Заказы: воронка-фильтр и таблица | Карточка клиента |
+|---|---|
+| ![Заказы](docs/screenshots/orders.png) | ![Карточка клиента](docs/screenshots/client.png) |
+
+## Что интересного внутри
+
+- **Роли на уровне данных.** Менеджер видит только своих клиентов и заказы: фильтр добавляется в каждый запрос к базе, а чужая запись отвечает 404, чтобы не выдать сам факт её существования. Удалять может только админ.
+- **Статистика одним SQL.** Сводка считается в PostgreSQL: `generate_series` достраивает пустые месяцы, выручка идёт по дате сдачи заказа, которую сервер ставит сам при переходе в «Сдан».
+- **Заявки из бота без дублей.** Бот входит по отдельному ключу, клиент ищется по Telegram ID, повторная заявка добавляет заказ к старому клиенту. Бот шлёт заявку в фоне и повторяет, если сервер CRM спит.
+- **Фильтры живут в адресе.** `/orders?status=IN_PROGRESS&search=кофе&page=2` можно отправить ссылкой, «Назад» в браузере отменяет фильтр.
+- **Графики, которые можно прочитать.** Цвета статусов проверены на различимость при дальтонизме, у цвета всегда есть подпись, у каждого графика есть таблица.
+- **Тесты на трёх уровнях.** Unit (Vitest), e2e API на настоящей PostgreSQL в CI, смоук в браузере на Playwright против живого демо.
+- **Проект собран по этапам:** 13 PR, у каждого описание и зелёный CI. История в [закрытых PR](https://github.com/samorodnovan-tech/crm/pulls?q=is%3Apr+is%3Aclosed).
 
 ## Стек
 
 - **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL, Prisma 7, JWT, class-validator, Swagger
-- **Инфраструктура:** Docker Compose, GitHub Actions
-- **Фронтенд:** React 19, TypeScript, TanStack Query, React Router, Tailwind CSS 4, Recharts, Vite, Vitest + Testing Library
+- **Инфраструктура:** Docker Compose, GitHub Actions, Render (API), Neon (PostgreSQL), Vercel (фронтенд)
+- **Фронтенд:** React 19, TypeScript, TanStack Query, React Router, Tailwind CSS 4, Recharts, Vite, Vitest + Testing Library, Playwright
 
 ## Структура
 
@@ -31,7 +45,7 @@ crm/
 
 ## Локальный запуск
 
-Нужны Node.js 22+ и Docker Desktop.
+Нужны Node.js 26+ и Docker Desktop.
 
 ```bash
 cp .env.example .env              # переменные для Docker
@@ -134,6 +148,15 @@ GET /orders?status=NEW,IN_PROGRESS&service=BOT&search=кофе&dateFrom=2026-10-
 - Вёрстка работает на телефоне: меню переезжает наверх, таблицы прокручиваются вбок
 - Палитра взята из бренда студии (тёмно-синий и барвинковый из Mini App бота), шрифты Unbounded и Onest
 
+Смоук-тест в браузере (Playwright): вход админом → сводка → заказы → карточка клиента, и вход менеджером.
+
+```bash
+cd frontend
+npm run e2e                                                   # против локальных API и dev-сервера
+E2E_BASE_URL=https://crm-webinaction.vercel.app npm run e2e   # против живого демо
+SCREENSHOTS=1 E2E_BASE_URL=https://crm-webinaction.vercel.app npm run e2e  # заодно обновить скриншоты README
+```
+
 ## CI
 
 На каждый PR и пуш в `main` GitHub Actions проверяет обе части проекта.
@@ -196,3 +219,4 @@ erDiagram
 - [x] **7. Фронтенд, часть 2:** список и карточка клиента, сводка с графиками
 - [x] **8. Деплой:** API на Render, база на Neon, сайт на Vercel
 - [x] **9. Заявки из Telegram-бота:** `POST /leads` с ключом, клиент без дублей, заказ в статусе «Новая»
+- [x] **10. Витрина:** README со скриншотами, смоук-тест на Playwright против живого демо
