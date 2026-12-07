@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth.types.js';
 import type { Client } from '../generated/prisma/client.js';
+import { Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateClientDto } from './dto/create-client.dto.js';
 import { UpdateClientDto } from './dto/update-client.dto.js';
@@ -17,18 +19,27 @@ export function serializeClient<T extends Pick<Client, 'telegramUserId'>>(
   };
 }
 
+/** Админ видит всех клиентов, менеджер — только своих */
+export function clientScope(user: AuthUser): { managerId?: number } {
+  return user.role === Role.ADMIN ? {} : { managerId: user.sub };
+}
+
 @Injectable()
 export class ClientsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateClientDto) {
-    const client = await this.prisma.client.create({ data: this.toData(dto) });
+  async create(dto: CreateClientDto, user: AuthUser) {
+    const data = this.toData(dto, user);
+    // Менеджер, создавая клиента без ответственного, становится ответственным сам
+    if (user.role === Role.MANAGER) data.managerId ??= user.sub;
+    const client = await this.prisma.client.create({ data });
     return serializeClient(client);
   }
 
   // Простой список. Фильтры, поиск и пагинация — на этапе 4
-  async findAll() {
+  async findAll(user: AuthUser) {
     const clients = await this.prisma.client.findMany({
+      where: clientScope(user),
       orderBy: { createdAt: 'desc' },
       include: {
         manager: { select: { id: true, name: true } },
@@ -38,10 +49,10 @@ export class ClientsService {
     return clients.map(serializeClient);
   }
 
-  // findUniqueOrThrow: если клиента нет, Prisma бросит ошибку P2025 → фильтр превратит её в 404
-  async findOne(id: number) {
-    const client = await this.prisma.client.findUniqueOrThrow({
-      where: { id },
+  // Чужой клиент для менеджера выглядит как несуществующий → 404 (не раскрываем, что он есть)
+  async findOne(id: number, user: AuthUser) {
+    const client = await this.prisma.client.findFirstOrThrow({
+      where: { id, ...clientScope(user) },
       include: {
         manager: { select: { id: true, name: true } },
         orders: { orderBy: { createdAt: 'desc' } },
@@ -50,25 +61,35 @@ export class ClientsService {
     return serializeClient(client);
   }
 
-  async update(id: number, dto: UpdateClientDto) {
+  async update(id: number, dto: UpdateClientDto, user: AuthUser) {
     const client = await this.prisma.client.update({
-      where: { id },
-      data: this.toData(dto),
+      where: { id, ...clientScope(user) },
+      data: this.toData(dto, user),
     });
     return serializeClient(client);
   }
 
-  // Заказы клиента удалятся вместе с ним (onDelete: Cascade в схеме)
+  // Заказы клиента удалятся вместе с ним (onDelete: Cascade в схеме). Доступно только админу
   async remove(id: number) {
     await this.prisma.client.delete({ where: { id } });
   }
 
-  private toData<T extends UpdateClientDto>({ telegramUserId, ...rest }: T) {
+  private toData({ telegramUserId, ...rest }: UpdateClientDto, user: AuthUser) {
+    // Менеджер не может передать клиента другому менеджеру — это решает админ
+    if (
+      user.role === Role.MANAGER &&
+      rest.managerId !== undefined &&
+      rest.managerId !== user.sub
+    ) {
+      throw new BadRequestException(
+        'Менеджер может назначить ответственным только себя',
+      );
+    }
     return {
       ...rest,
       ...(telegramUserId !== undefined && {
         telegramUserId: BigInt(telegramUserId),
       }),
-    } as Omit<T, 'telegramUserId'> & { telegramUserId?: bigint };
+    } as Omit<CreateClientDto, 'telegramUserId'> & { telegramUserId?: bigint };
   }
 }
