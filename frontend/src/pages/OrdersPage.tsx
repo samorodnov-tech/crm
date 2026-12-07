@@ -1,10 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { Pagination } from '../components/Pagination'
 import { Pipeline } from '../components/Pipeline'
 import { StatusSelect } from '../components/StatusSelect'
 import { api, toQuery } from '../lib/api'
 import { formatDate, formatMoney } from '../lib/format'
+import { invalidateCrm } from '../lib/invalidate'
 import {
   SERVICE_LABEL,
   type DashboardStats,
@@ -57,10 +59,7 @@ export function OrdersPage() {
     mutationFn: ({ id, status }: { id: number; status: OrderStatus }) =>
       api<Order>(`/orders/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
     // После изменения помечаем списки и воронку устаревшими — TanStack Query перезапросит их сам
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        predicate: (q) => ['orders', 'stats'].includes(q.queryKey[0] as string),
-      }),
+    onSuccess: () => invalidateCrm(queryClient),
   })
 
   const toggleStatus = (status: OrderStatus) =>
@@ -166,7 +165,9 @@ export function OrdersPage() {
                 <td className="px-4 py-3">
                   <p className="font-medium">{order.title}</p>
                   <p className="text-sm text-muted">
-                    {order.client.name}
+                    <Link to={`/clients/${order.client.id}`} className="hover:text-accent">
+                      {order.client.name}
+                    </Link>
                     {order.client.company && `, ${order.client.company}`}
                   </p>
                 </td>

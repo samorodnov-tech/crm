@@ -14,6 +14,9 @@ const dateWithYear = new Intl.DateTimeFormat('ru-RU', {
 /** 45000 → «45 000 ₽», пусто → «—» */
 export const formatMoney = (value: number | null) => (value === null ? '—' : money.format(value))
 
+/** 1200000 → «1,2 млн» — для осей графиков, где ₽ уже сказано в заголовке */
+export const formatCompact = (value: number) => compact.format(value)
+
 /** 1681000 → «1,7 млн ₽» */
 export const formatMoneyCompact = (value: number) => `${compact.format(value)} ₽`
 
@@ -31,4 +34,13 @@ export function plural(n: number, [one, few, many]: [string, string, string]) {
   if (mod10 === 1 && mod100 !== 11) return one
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
   return many
+}
+
+const monthShort = new Intl.DateTimeFormat('ru-RU', { month: 'short' })
+const monthLong = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' })
+
+/** '2026-11' → «нояб.» (для оси) или «ноябрь 2026 г.» (для подсказки) */
+export function formatMonth(month: string, long = false) {
+  const [year, m] = month.split('-').map(Number)
+  return (long ? monthLong : monthShort).format(new Date(year, m - 1, 1))
 }
