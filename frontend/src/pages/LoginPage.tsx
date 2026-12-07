@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { wakeApi } from '../lib/api'
 import type { Role } from '../lib/types'
 
 const DEMO: { role: Role; title: string; hint: string }[] = [
@@ -18,6 +19,11 @@ export function LoginPage() {
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const slow = useSlow(isLoggingIn)
+
+  useEffect(() => {
+    void wakeApi()
+  }, [])
 
   // После входа возвращаем туда, откуда выкинуло на /login
   const from = (location.state as { from?: string } | null)?.from ?? '/dashboard'
@@ -102,6 +108,12 @@ export function LoginPage() {
               />
             </label>
 
+            {slow && (
+              <p role="status" className="mt-4 text-sm text-muted">
+                Сервер на бесплатном хостинге просыпается после простоя, это займёт до минуты…
+              </p>
+            )}
+
             {loginError && (
               <p role="alert" className="mt-4 text-sm text-red-700">
                 {loginError.message}
@@ -120,4 +132,18 @@ export function LoginPage() {
       </section>
     </div>
   )
+}
+
+/** true, если вход длится дольше 3 секунд: пора объяснить, почему так долго */
+function useSlow(pending: boolean) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!pending) return
+    const timer = setTimeout(() => setSlow(true), 3000)
+    return () => {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+  }, [pending])
+  return slow
 }

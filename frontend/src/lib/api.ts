@@ -3,6 +3,16 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 const TOKEN_KEY = 'crm.token'
 
+/**
+ * Будим API заранее: бесплатный сервер на Render засыпает без запросов
+ * и просыпается до минуты. Пока человек читает страницу входа, он успеет проснуться
+ */
+export const wakeApi = () =>
+  fetch(`${API_URL}/health`).then(
+    () => undefined,
+    () => undefined,
+  )
+
 export class ApiError extends Error {
   readonly status: number
 
