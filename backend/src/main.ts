@@ -6,6 +6,12 @@ import { setupApp } from './app.setup.js';
 async function bootstrap() {
   const app = setupApp(await NestFactory.create(AppModule));
 
+  // CORS: браузер пустит фронтенд с другого адреса к API только если сервер это разрешил.
+  // Список адресов через запятую, по умолчанию — dev-сервер Vite
+  app.enableCors({
+    origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(','),
+  });
+
   // Swagger: живая документация API на /docs
   const swaggerConfig = new DocumentBuilder()
     .setTitle('CRM веб-студии')

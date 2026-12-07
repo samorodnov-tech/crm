@@ -1,6 +1,7 @@
 # CRM для веб-студии
 
 [![Backend CI](https://github.com/samorodnovan-tech/crm/actions/workflows/backend.yml/badge.svg)](https://github.com/samorodnovan-tech/crm/actions/workflows/backend.yml)
+[![Frontend CI](https://github.com/samorodnovan-tech/crm/actions/workflows/frontend.yml/badge.svg)](https://github.com/samorodnovan-tech/crm/actions/workflows/frontend.yml)
 
 CRM для небольшой студии веб-разработки: клиенты, заявки, проекты и дашборд со статистикой. Заявки из Telegram-бота студии будут попадать в CRM автоматически.
 
@@ -10,7 +11,7 @@ CRM для небольшой студии веб-разработки: клие
 
 - **Бэкенд:** Node.js, NestJS, TypeScript, PostgreSQL, Prisma 7, JWT, class-validator, Swagger
 - **Инфраструктура:** Docker Compose, GitHub Actions
-- **Фронтенд:** React + TanStack Query (позже)
+- **Фронтенд:** React 19, TypeScript, TanStack Query, React Router, Tailwind CSS 4, Vite, Vitest + Testing Library
 
 ## Структура
 
@@ -18,6 +19,7 @@ CRM для небольшой студии веб-разработки: клие
 crm/
 ├── backend/            # NestJS API
 │   └── prisma/         # схема БД, миграции, демо-данные
+├── frontend/           # React-приложение
 ├── docker-compose.yml  # PostgreSQL для локальной разработки
 └── .env.example        # пример переменных окружения
 ```
@@ -36,6 +38,17 @@ npm run db:migrate                # создать таблицы
 npm run db:seed                   # заполнить демо-данными
 npm run start:dev                 # API на http://localhost:3000
 ```
+
+Фронтенд (во втором терминале):
+
+```bash
+cd frontend
+cp .env.example .env              # адрес API
+npm install
+npm run dev                       # http://localhost:5173
+```
+
+На странице входа есть кнопки «Войти как администратор» и «Войти как менеджер», пароль не нужен.
 
 Проверка: `curl localhost:3000/health` → `{"status":"ok","database":"up"}`.
 
@@ -93,9 +106,23 @@ GET /orders?status=NEW,IN_PROGRESS&service=BOT&search=кофе&dateFrom=2026-10-
 
 Входные данные проверяются по DTO: неверные или лишние поля → `400` со списком ошибок. Ошибки базы переводятся в понятные коды: нет записи → `404`, ссылка на несуществующего клиента → `400`, дубль `telegramUserId` → `409`.
 
+## Фронтенд
+
+- **Воронка вверху страницы заказов** показывает, сколько заказов и денег на каждой стадии, и работает как фильтр: клик по стадии оставляет в таблице только её заказы
+- **Фильтры в адресе страницы** (`/orders?status=IN_PROGRESS&search=кофе&page=2`): ссылкой можно поделиться, кнопка «Назад» отменяет фильтр
+- **TanStack Query** кэширует ответы. При смене страницы старая таблица остаётся на экране, пока грузится новая; после смены статуса список и воронка перезапрашиваются сами
+- Поиск с задержкой 300 мс: запрос уходит, когда пользователь перестал печатать
+- Статус заказа меняется прямо в строке таблицы
+- Палитра взята из бренда студии (тёмно-синий и барвинковый из Mini App бота), шрифты Unbounded и Onest
+
 ## CI
 
-На каждый PR и пуш в `main` GitHub Actions поднимает PostgreSQL в контейнере и прогоняет: Prettier → oxlint → сборку → миграции и seed на чистой базе → unit- и e2e-тесты. PR с красной проверкой не сливается.
+На каждый PR и пуш в `main` GitHub Actions проверяет обе части проекта.
+
+- **Бэкенд:** PostgreSQL в контейнере → Prettier → oxlint → сборка → миграции и seed на чистой базе → unit- и e2e-тесты
+- **Фронтенд:** Prettier → oxlint → проверка типов → unit-тесты → сборка
+
+Каждый workflow запускается только когда меняется его часть. PR с красной проверкой не сливается.
 
 ## Схема данных
 
@@ -140,6 +167,7 @@ erDiagram
 - [x] **3. Авторизация:** JWT, роли, демо-вход
 - [x] **4. Списки и статистика:** фильтры, поиск, пагинация, дашборд
 - [x] **5. CI:** GitHub Actions с PostgreSQL, линтер, тесты
-- [ ] 6–7. Фронтенд: таблица заявок, карточка клиента, дашборд
+- [x] **6. Фронтенд, часть 1:** вход и демо-вход, таблица заказов с воронкой, фильтрами, поиском и пагинацией
+- [ ] 7. Фронтенд, часть 2: карточка клиента, дашборд с графиками
 - [ ] 8. Деплой
 - [ ] 9. Заявки из Telegram-бота
