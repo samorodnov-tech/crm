@@ -1,9 +1,9 @@
 # CRM для веб-студии
 
-[![Backend CI](https://github.com/samorodnovan-tech/crm/actions/workflows/backend.yml/badge.svg)](https://github.com/samorodnovan-tech/crm/actions/workflows/backend.yml)
-[![Frontend CI](https://github.com/samorodnovan-tech/crm/actions/workflows/frontend.yml/badge.svg)](https://github.com/samorodnovan-tech/crm/actions/workflows/frontend.yml)
+[![Backend CI](https://github.com/samorodnov-tech/crm/actions/workflows/backend.yml/badge.svg)](https://github.com/samorodnov-tech/crm/actions/workflows/backend.yml)
+[![Frontend CI](https://github.com/samorodnov-tech/crm/actions/workflows/frontend.yml/badge.svg)](https://github.com/samorodnov-tech/crm/actions/workflows/frontend.yml)
 
-CRM для студии веб-разработки WEB IN ACTION: клиенты, воронка заказов от заявки до сдачи, сводка с выручкой и графиками. Заявки из [Telegram-бота студии](https://github.com/samorodnovan-tech/webinaction-bot) попадают в CRM сами.
+CRM для студии веб-разработки WEB IN ACTION: клиенты, воронка заказов от заявки до сдачи, сводка с выручкой и графиками. Заявки из [Telegram-бота студии](https://github.com/samorodnov-tech/webinaction-bot) попадают в CRM сами.
 
 **Демо:** https://crm-webinaction.vercel.app — кнопка «Войти как администратор» или «Войти как менеджер», без регистрации
 **API и Swagger:** https://crm-api-dbde.onrender.com/docs
@@ -24,7 +24,7 @@ CRM для студии веб-разработки WEB IN ACTION: клиент�
 - **Фильтры живут в адресе.** `/orders?status=IN_PROGRESS&search=кофе&page=2` можно отправить ссылкой, «Назад» в браузере отменяет фильтр.
 - **Графики, которые можно прочитать.** Цвета статусов проверены на различимость при дальтонизме, у цвета всегда есть подпись, у каждого графика есть таблица.
 - **Тесты на трёх уровнях.** Unit (Vitest), e2e API на настоящей PostgreSQL в CI, смоук в браузере на Playwright против живого демо.
-- **Проект собран по этапам:** 13 PR, у каждого описание и зелёный CI. История в [закрытых PR](https://github.com/samorodnovan-tech/crm/pulls?q=is%3Apr+is%3Aclosed).
+- **Проект собран по этапам:** 13 PR, у каждого описание и зелёный CI. История в [закрытых PR](https://github.com/samorodnov-tech/crm/pulls?q=is%3Apr+is%3Aclosed).
 
 ## Стек
 
@@ -108,7 +108,7 @@ npm run dev                       # http://localhost:5173
 
 ### Заявки из Telegram-бота
 
-[Бот студии](https://github.com/samorodnovan-tech/webinaction-bot) отправляет каждую заявку в `POST /leads`:
+[Бот студии](https://github.com/samorodnov-tech/webinaction-bot) отправляет каждую заявку в `POST /leads`:
 - клиент ищется по `telegramUserId`, поэтому повторная заявка того же человека добавляет заказ к старому клиенту, а не создаёт дубль;
 - контакт из заявки разбирается на телефон, email или @username;
 - заказ появляется в статусе «Новая» и сразу виден в воронке;
